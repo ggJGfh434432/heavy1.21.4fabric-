@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Heavy — Private Minecraft Software</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: #141b22;
+      color: #f0f4f8;
+      overflow-x: hidden;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Фоновые жидкие блики */
+    .glass-glare {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(100px);
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.45;
+      animation: floatLiquid 8s ease-in-out infinite alternate;
+    }
+
+    .glare-1 {
+      width: 750px;
+      height: 750px;
+      background: #ffffff;
+      top: -150px;
+      left: -150px;
+    }
+
+    .glare-2 {
+      width: 650px;
+      height: 650px;
+      background: #8b929a;
+      bottom: -150px;
+      right: -150px;
+      animation-delay: -4s;
+    }
+
+    @keyframes floatLiquid {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+      100% { transform: translate(140px, 90px) scale(1.2) rotate(180deg); }
+    }
+
+    #snow-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      padding: 18px 60px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(35px) saturate(160%);
+      -webkit-backdrop-filter: blur(35px) saturate(160%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .logo {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: #ffffff;
+      justify-self: start;
+      text-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+    }
+
+    nav {
+      justify-self: center;
+      display: flex;
+      gap: 30px;
+    }
+
+    nav a {
+      color: #e2ebf3;
+      text-decoration: none;
+      font-size: 0.88rem;
+      opacity: 0.85;
+      transition: all 0.3s ease;
+    }
+
+    nav a:hover { 
+      opacity: 1; 
+      color: #ffffff;
+      transform: translateY(-2px);
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+    }
+
+    .header-right {
+      justify-self: end;
+    }
+
+    /* Кнопки с анимацией водоворота */
+    .btn-buy, .btn-register-nav {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50px;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      text-align: center;
+      backdrop-filter: blur(20px);
+      transition: all 0.4s ease;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.6);
+    }
+
+    .btn-register-nav {
+      padding: 10px 24px;
+      font-size: 0.8rem;
+    }
+
+    .btn-buy {
+      width: 100%;
+      padding: 14px 0;
+      line-height: 1;
+    }
+
+    .btn-buy::before, .btn-register-nav::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 400px;
+      height: 400px;
+      background: conic-gradient(
+        from 0deg, 
+        rgba(255, 255, 255, 1) 0deg, 
+        rgba(15, 23, 42, 0.95) 40deg, 
+        rgba(255, 255, 255, 0.9) 90deg, 
+        rgba(15, 23, 42, 0.9) 150deg, 
+        rgba(255, 255, 255, 1) 210deg, 
+        rgba(15, 23, 42, 0.95) 270deg, 
+        rgba(255, 255, 255, 0.9) 330deg
+      );
+      border-radius: 40% 60% 30% 70% / 60% 30% 70% 40%;
+      transform: translate(-50%, -50%) scale(0) rotate(0deg);
+      transition: transform 0.5s cubic-bezier(0.1, 0.8, 0.3, 1), opacity 0.3s ease;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .btn-buy::after, .btn-register-nav::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 25px;
+      height: 25px;
+      background: #0f172a;
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.8), inset 0 0 8px #000;
+      transition: transform 0.4s ease;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .btn-buy:hover::before, .btn-register-nav:hover::before {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.1) rotate(0deg);
+      animation: heavyVortex 1.2s linear infinite;
+    }
+
+    .btn-buy:hover::after, .btn-register-nav:hover::after {
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    @keyframes heavyVortex {
+      0% {
+        transform: translate(-50%, -50%) scale(1.1) rotate(0deg);
+        border-radius: 40% 60% 30% 70% / 60% 30% 70% 40%;
+      }
+      50% {
+        border-radius: 60% 30% 70% 40% / 40% 60% 30% 70%;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(1.1) rotate(360deg);
+        border-radius: 40% 60% 30% 70% / 60% 30% 70% 40%;
+      }
+    }
+
+    .btn-buy span, .btn-register-nav span {
+      position: relative;
+      z-index: 2;
+      transition: color 0.3s ease, text-shadow 0.3s ease;
+    }
+
+    .btn-buy:hover span, .btn-register-nav:hover span {
+      color: #ffffff;
+      text-shadow: 0 0 8px rgba(0, 0, 0, 0.9), 0 0 15px rgba(255, 255, 255, 0.8);
+    }
+
+    .btn-buy:hover, .btn-register-nav:hover {
+      border-color: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 12px 35px rgba(255, 255, 255, 0.4), inset 0 0 15px rgba(255, 255, 255, 0.6);
+      transform: translateY(-3px) scale(1.03);
+    }
+
+    .vortex-ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #ffffff, #0f172a, #ffffff);
+      transform: scale(0) rotate(0deg);
+      animation: intenseVortexClick 0.6s cubic-bezier(0.1, 0.8, 0.3, 1);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    @keyframes intenseVortexClick {
+      to {
+        transform: scale(4) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    section {
+      position: relative;
+      z-index: 2;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 120px 20px 60px;
+    }
+
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      color: #b0c6d9;
+      margin-bottom: 25px;
+      text-align: center;
+    }
+
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(45px) saturate(150%);
+      -webkit-backdrop-filter: blur(45px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 28px;
+      padding: 50px 40px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35), inset 0 0 30px rgba(255, 255, 255, 0.15);
+    }
+
+    .about-text {
+      font-size: 1.08rem;
+      font-weight: 300;
+      color: #e2ebf3;
+      margin-bottom: 30px;
+    }
+
+    .features-list {
+      list-style: none;
+      margin-top: 20px;
+    }
+
+    .features-list li {
+      margin-bottom: 18px;
+      font-size: 0.98rem;
+      font-weight: 300;
+      color: #cbdbe8;
+      padding-left: 25px;
+      position: relative;
+      transition: transform 0.3s ease;
+    }
+
+    .features-list li:hover {
+      transform: translateX(8px);
+      color: #ffffff;
+    }
+
+    .features-list li::before {
+      content: "•";
+      position: absolute;
+      left: 5px;
+      color: #ffffff;
+      font-size: 1.2rem;
+    }
+
+    .features-list strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 25px;
+      margin-top: 20px;
+    }
+
+    .price-card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(35px);
+      -webkit-backdrop-filter: blur(35px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 24px;
+      padding: 35px 25px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .price-card:hover {
+      transform: translateY(-10px) scale(1.02);
+      border-color: rgba(255, 255, 255, 0.6);
+      background: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 25px 45px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(255, 255, 255, 0.25);
+    }
+
+    .price-period {
+      font-size: 1.55rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    .price-subtitle {
+      font-size: 0.88rem;
+      font-weight: 300;
+      color: #aac2d6;
+      margin-bottom: 25px;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Секция с живым стеклянным баннером (без плеера) */
+    .video-showcase {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .live-glass-container {
+      width: 100%;
+      max-width: 860px;
+      border-radius: 24px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: #0d131a;
+      box-shadow: 
+        0 25px 60px rgba(0, 0, 0, 0.6),
+        0 0 45px rgba(255, 255, 255, 0.12),
+        inset 0 0 25px rgba(255, 255, 255, 0.1);
+      transition: all 0.4s ease;
+    }
+
+    .live-glass-container:hover {
+      border-color: rgba(255, 255, 255, 0.55);
+      box-shadow: 
+        0 30px 70px rgba(0, 0, 0, 0.7),
+        0 0 60px rgba(255, 255, 255, 0.22),
+        inset 0 0 30px rgba(255, 255, 255, 0.15);
+    }
+
+    .live-glass-container video {
+      width: 100%;
+      height: auto;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      filter: contrast(1.05) brightness(1);
+    }
+
+    .media-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+    }
+
+    .media-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 24px;
+      padding: 40px 25px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      transition: all 0.4s ease;
+      min-height: 380px;
+    }
+
+    .media-card:hover {
+      border-color: rgba(255, 255, 255, 0.5);
+      transform: translateY(-6px);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .gradient-title {
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-align: center;
+      margin-bottom: 15px;
+      background: linear-gradient(90deg, #a3c2dd 0%, #ffffff 50%, #a3c2dd 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shineText 3s linear infinite;
+    }
+
+    @keyframes shineText {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+    .media-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .media-icon {
+      width: 60px;
+      height: 60px;
+      fill: #ffffff;
+      filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.5));
+      animation: floatIcon 4s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatIcon {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-8px); }
+    }
+
+    .discord-box {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .discord-title {
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      margin-top: 15px;
+      margin-bottom: 20px;
+      color: #ffffff;
+    }
+
+    .discord-link {
+      display: inline-block;
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .discord-link:hover {
+      transform: scale(1.15) rotate(5deg);
+    }
+
+    .discord-icon {
+      width: 70px;
+      height: 70px;
+      fill: #ffffff;
+      filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.6));
+    }
+
+    .support-box {
+      margin-top: 40px;
+      padding-top: 30px;
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      text-align: center;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(12, 18, 24, 0.8);
+      backdrop-filter: blur(30px);
+      z-index: 100;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal-glass {
+      width: 90%;
+      max-width: 500px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(50px);
+      -webkit-backdrop-filter: blur(50px);
+      border-radius: 28px;
+      padding: 40px;
+      position: relative;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+      transform: scale(0.8) translateY(20px);
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .modal-overlay.active .modal-glass {
+      transform: scale(1) translateY(0);
+    }
+
+    .close-modal {
+      position: absolute;
+      top: 20px;
+      right: 25px;
+      background: transparent;
+      border: none;
+      color: #aac2d6;
+      font-size: 1.6rem;
+      cursor: pointer;
+    }
+
+    .close-modal:hover { color: #ffffff; }
+
+    .form-group {
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #aac2d6;
+      margin-bottom: 8px;
+    }
+
+    .glass-input, .glass-textarea {
+      width: 100%;
+      padding: 14px 18px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    .glass-textarea {
+      resize: vertical;
+      min-height: 110px;
+    }
+
+    .glass-input:focus, .glass-textarea:focus {
+      border-color: rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    footer {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 40px 20px;
+      font-size: 0.8rem;
+      color: #8fa7bc;
+      letter-spacing: 1px;
+    }
+
+    @media (max-width: 850px) {
+      header {
+        grid-template-columns: auto auto;
+        padding: 15px 20px;
+      }
+      nav { display: none; }
+      .media-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="glass-glare glare-1"></div>
+  <div class="glass-glare glare-2"></div>
+  <canvas id="snow-canvas"></canvas>
+
+  <header>
+    <div class="logo">HEAVY</div>
+    
+    <nav>
+      <a href="#about">О нас</a>
+      <a href="#buy">Купить</a>
+      <a href="#visuals">Визуал</a>
+      <a href="#media">Медиа</a>
+      <a href="#contacts">Контакты</a>
+    </nav>
+
+    <div class="header-right">
+      <button class="btn-register-nav" onclick="openRegister()"><span>Регистрация</span></button>
+    </div>
+  </header>
+
+  <section id="about">
+    <div class="section-title">О нас</div>
+    <div class="glass-panel">
+      <p class="about-text">
+        Приватный софт <strong>Heavy</strong> создан специально для полного доминирования на серверах Minecraft. С Heavy вы получаете абсолютное преимущество над соперниками в любых PvP-режимах, будь то BedWars, SkyWars или Анархия.
+      </p>
+      <p class="about-text" style="margin-bottom: 10px;">
+        Наш функционал разработан для максимальной эффективности и идеального комфорта:
+      </p>
+      <ul class="features-list">
+        <li><strong>Совершенная боевая система:</strong> Умное автоприцеливание и молниеносная реакция помогают выходить победителем из самых сложных сражений.</li>
+        <li><strong>Абсолютная информированность:</strong> Полная видимость поля боя и подсвечивание оппонентов дают возможность всегда работать на опережение.</li>
+        <li><strong>Высочайшая адаптивность:</strong> Стабильная работа со всеми популярными защитными системами (NCP, AAC, Matrix и многими другими) обеспечивает плавный и уверенный игровой процесс.</li>
+      </ul>
+      <p class="about-text" style="margin-top: 25px; text-align: center; font-weight: 500; color: #ffffff;">
+        Захватывайте инициативу, доминируйте в каждом бою и становитесь сильнейшим вместе с Heavy!
+      </p>
+    </div>
+  </section>
+
+  <section id="buy">
+    <div class="section-title">Выберите подписку</div>
+    <div class="pricing-grid">
+      
+      <div class="price-card">
+        <div class="price-period">14 дней</div>
+        <div class="price-subtitle">классное решение</div>
+        <button class="btn-buy"><span>Купить</span></button>
+      </div>
+
+      <div class="price-card">
+        <div class="price-period">30 дней</div>
+        <div class="price-subtitle">круто !такое выбирают</div>
+        <button class="btn-buy"><span>Купить</span></button>
+      </div>
+
+      <div class="price-card">
+        <div class="price-period">60 дней</div>
+        <div class="price-subtitle">вау!отличный выбор</div>
+        <button class="btn-buy"><span>Купить</span></button>
+      </div>
+
+      <div class="price-card">
+        <div class="price-period">90 дней</div>
+        <div class="price-subtitle">такое берут многие</div>
+        <button class="btn-buy"><span>Купить</span></button>
+      </div>
+
+      <div class="price-card">
+        <div class="price-period">180 дней</div>
+        <div class="price-subtitle">супер,такой классный вкус</div>
+        <button class="btn-buy"><span>Купить</span></button>
+      </div>
+
+      <div class="price-card">
+        <div class="price-period">Навсегда (forever)</div>
+        <div class="price-subtitle">топово,возьми,такое все любят</div>
+        <button class="btn-buy"><span>Купить</span></button>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="visuals">
+    <div class="section-title">Интерфейс и атмосфера</div>
+    <div class="glass-panel">
+      <div class="video-showcase">
+        <div class="live-glass-container">
+          <video autoplay loop muted playsinline>
+            <source src="liquid-glass.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="media">
+    <div class="section-title">Медиа</div>
+    <div class="glass-panel">
+      <div class="media-grid">
+        
+        <div class="media-card">
+          <div class="gradient-title">НАШ ТИК ТОК</div>
+          <div class="media-body">
+            <svg class="media-icon" viewBox="0 0 24 24">
+              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 1 1-5.2-1.74 2.89 2.89 0 0 1 2.31-1.42V8.98a6.34 6.34 0 1 0 6.34 6.34V9.32a8.28 8.28 0 0 0 4.77 1.48V7.35a4.85 4.85 0 0 1-1-.66z"/>
+            </svg>
+            <p style="font-size: 0.95rem; font-weight: 300; color: #cbdbe8; text-align: center;">Короткие клипы и нарезки моментов с софтом</p>
+          </div>
+          <a href="#" class="btn-buy" style="max-width: 200px;"><span>Смотреть TikTok</span></a>
+        </div>
+
+        <div class="media-card">
+          <div class="gradient-title">НАШ ЮТУБ</div>
+          <div class="media-body">
+            <svg class="media-icon" viewBox="0 0 24 24">
+              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+            </svg>
+            <p style="font-size: 0.95rem; font-weight: 300; color: #cbdbe8; text-align: center;">Полноценные обзоры и геймплей Heavy</p>
+          </div>
+          <a href="#" class="btn-buy" style="max-width: 200px;"><span>Смотреть канал</span></a>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section id="contacts">
+    <div class="section-title">Контакты и поддержка</div>
+    <div class="glass-panel">
+      
+      <div class="discord-box">
+        <a href="https://discord.gg/wzDcmGGu7" target="_blank" class="discord-link">
+          <svg class="discord-icon" viewBox="0 0 127.14 96.36">
+            <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0,3.36,6.83A97.68,97.68,0,0,0,42.29,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1,10.85,5.18c-.91-.66-1.8-1.34-2.66-2a75.57,75.57,0,0,0,32.5,0c-.87.68-1.76,1.35-2.66,2a68.68,68.68,0,0,1,10.87-5.19,77,77,0,0,0,6.89,11.1,105.25,105.25,0,0,0,32.19-16.14c2.64-27.38-4.51-51.11-18.88-72.15ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,45.92,53.86,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,45.92,96.09,53,91.08,65.69,84.69,65.69Z"/>
+          </svg>
+        </a>
+        <div class="discord-title">ХОЧЕШЬ В НАШ ДИСКОРД?</div>
+      </div>
+
+      <div class="support-box">
+        <p style="font-size: 1.1rem; font-weight: 300; margin-bottom: 15px;">Остались вопросы?</p>
+        <button class="btn-buy" style="max-width: 200px; margin: 0 auto;" onclick="openSupport()"><span>Перейти</span></button>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="modal-overlay" id="registerModal">
+    <div class="modal-glass">
+      <button class="close-modal" onclick="closeRegister()">&times;</button>
+      <h3 style="font-weight: 600; font-size: 1.5rem; margin-bottom: 25px; text-align: center;">Регистрация</h3>
+      <form onsubmit="event.preventDefault(); alert('Регистрация успешна!'); closeRegister();">
+        <div class="form-group">
+          <label>Логин</label>
+          <input type="text" class="glass-input" required placeholder="Введите ваш логин">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" class="glass-input" required placeholder="example@mail.com">
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" class="glass-input" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn-buy" style="margin-top: 10px;"><span>Создать аккаунт</span></button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="supportModal">
+    <div class="modal-glass">
+      <button class="close-modal" onclick="closeSupport()">&times;</button>
+      <h3 style="font-weight: 600; font-size: 1.5rem; margin-bottom: 25px; text-align: center;">Служба поддержки</h3>
+      <form onsubmit="event.preventDefault(); alert('Сообщение отправлено!'); closeSupport();">
+        <div class="form-group">
+          <label>Напишите вашу проблему</label>
+          <textarea class="glass-textarea" required placeholder="Опишите ситуацию..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Ваш Email</label>
+          <input type="email" class="glass-input" required placeholder="example@mail.com">
+        </div>
+        <button type="submit" class="btn-buy" style="margin-top: 10px;"><span>Отправить</span></button>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    © 2026 HEAVY SOFTWARE. ALL RIGHTS RESERVED.
+  </footer>
+
+  <script>
+    /* Эффект клика с водоворотом */
+    document.querySelectorAll('.btn-buy, .btn-register-nav').forEach(button => {
+      button.addEventListener('click', function(e) {
+        const circle = document.createElement('span');
+        circle.classList.add('vortex-ripple');
+        
+        const rect = this.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+        
+        circle.style.width = circle.style.height = `${size}px`;
+        circle.style.left = `${e.clientX - rect.left - size / 2}px`;
+        circle.style.top = `${e.clientY - rect.top - size / 2}px`;
+        
+        this.appendChild(circle);
+        
+        setTimeout(() => {
+          circle.remove();
+        }, 600);
+      });
+    });
+
+    /* Анимация падающих частиц */
+    const canvas = document.getElementById('snow-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const numFlakes = 140;
+    const flakes = [];
+
+    for (let i = 0; i < numFlakes; i++) {
+      flakes.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.2 + 0.8,
+        d: Math.random() * 0.8 + 0.3,
+        opacity: Math.random() * 0.7 + 0.3
+      });
+    }
+
+    function drawSnow() {
+      ctx.clearRect(0, 0, width, height);
+      for (let i = 0; i < numFlakes; i++) {
+        const f = flakes[i];
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+        ctx.fill();
+
+        f.y += f.d;
+        f.x += Math.sin(f.y / 20) * 0.4;
+
+        if (f.y > height) {
+          flakes[i] = { x: Math.random() * width, y: 0, r: f.r, d: f.d, opacity: f.opacity };
+        }
+      }
+      requestAnimationFrame(drawSnow);
+    }
+
+    drawSnow();
+
+    /* Управление модальными окнами */
+    function openRegister() { document.getElementById('registerModal').classList.add('active'); }
+    function closeRegister() { document.getElementById('registerModal').classList.remove('active'); }
+    function openSupport() { document.getElementById('supportModal').classList.add('active'); }
+    function closeSupport() { document.getElementById('supportModal').classList.remove('active'); }
+  </script>
+</body>
+</html>
