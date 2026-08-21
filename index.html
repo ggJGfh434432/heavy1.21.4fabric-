@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Heavy — Private Minecraft Software</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body {
+      background: #0f1115; color: #f0f4f8; overflow-x: hidden; line-height: 1.6; min-height: 100vh;
+    }
+
+    /* Video Background */
+    .video-bg {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;
+      z-index: -1; opacity: 0.3; pointer-events: none;
+    }
+
+    /* Header */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 20px 50px; background: rgba(20, 27, 34, 0.6);
+      backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .logo { font-size: 24px; font-weight: 800; letter-spacing: 1px; color: #fff; }
+    .logo span { color: #5c85ff; }
+
+    .header-actions { display: flex; gap: 15px; align-items: center; }
+    .btn {
+      background: #5c85ff; color: #fff; border: none; padding: 10px 20px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.3s;
+    }
+    .btn:hover { background: #4a6fe0; box-shadow: 0 0 15px rgba(92, 133, 255, 0.4); }
+    .btn-outline {
+      background: transparent; border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .btn-outline:hover { background: rgba(255, 255, 255, 0.1); box-shadow: none; }
+    
+    .profile-info { display: none; align-items: center; gap: 15px; font-size: 14px; }
+    .profile-info.active { display: flex; }
+    .badge { background: rgba(92, 133, 255, 0.2); color: #5c85ff; padding: 4px 8px; border-radius: 6px; font-weight: 600;}
+
+    /* Main Container */
+    .container { max-width: 1200px; margin: 60px auto; padding: 0 20px; }
+    .title { text-align: center; font-size: 36px; margin-bottom: 40px; font-weight: 700; }
+
+    /* Tariffs Grid */
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px;
+    }
+    .card {
+      background: rgba(20, 27, 34, 0.6); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px; padding: 30px; text-align: center; backdrop-filter: blur(10px);
+      transition: 0.3s; position: relative; overflow: hidden;
+    }
+    .card:hover { transform: translateY(-5px); border-color: rgba(92, 133, 255, 0.5); }
+    .card h3 { font-size: 22px; margin-bottom: 10px; }
+    .card .price { font-size: 32px; font-weight: 800; color: #5c85ff; margin-bottom: 20px; }
+    .card .price span { font-size: 16px; color: #8b929a; font-weight: 400; }
+    .card .btn { width: 100%; margin-top: 15px; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);
+      display: flex; justify-content: center; align-items: center;
+      z-index: 100; opacity: 0; pointer-events: none; transition: 0.3s;
+    }
+    .modal-overlay.active { opacity: 1; pointer-events: all; }
+    .modal {
+      background: #141b22; width: 400px; border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.1); overflow: hidden;
+      transform: translateY(20px); transition: 0.3s;
+    }
+    .modal-overlay.active .modal { transform: translateY(0); }
+    
+    .modal-header { display: flex; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+    .modal-tab {
+      flex: 1; padding: 15px; text-align: center; cursor: pointer;
+      font-weight: 600; color: #8b929a; transition: 0.3s;
+    }
+    .modal-tab.active { color: #fff; background: rgba(255, 255, 255, 0.05); border-bottom: 2px solid #5c85ff; }
+    
+    .modal-body { padding: 30px; position: relative; }
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; margin-bottom: 8px; font-size: 14px; color: #8b929a; }
+    .form-group input {
+      width: 100%; padding: 12px 15px; background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;
+      color: #fff; font-size: 14px; outline: none; transition: 0.3s;
+    }
+    .form-group input:focus { border-color: #5c85ff; }
+    
+    .form-view { display: none; }
+    .form-view.active { display: block; animation: fadeIn 0.3s; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    
+    .error-msg { color: #ff5c5c; font-size: 13px; margin-bottom: 15px; text-align: center; display: none; }
+    .success-msg { color: #5cff8a; font-size: 13px; margin-bottom: 15px; text-align: center; display: none; }
+    
+    .close-btn {
+      position: absolute; top: 15px; right: 15px; cursor: pointer;
+      color: #8b929a; background: none; border: none; font-size: 20px;
+    }
+    .close-btn:hover { color: #fff; }
+  </style>
+</head>
+<body>
+
+  <video autoplay muted loop class="video-bg">
+    <source src="liquid-glass.mp4" type="video/mp4">
+  </video>
+
+  <header>
+    <div class="logo">HEAVY<span>.</span></div>
+    
+    <!-- Not Logged In Actions -->
+    <div class="header-actions" id="guestActions">
+      <button class="btn btn-outline" onclick="openModal('login')">Войти</button>
+      <button class="btn" onclick="openModal('register')">Регистрация</button>
+    </div>
+
+    <!-- Logged In Actions -->
+    <div class="profile-info" id="userActions">
+      <div id="userInfoDisplay">
+        <span style="font-weight:bold; margin-right: 10px;" id="uName">User</span>
+        <span class="badge" id="uSub">Подписка: ...</span>
+        <span class="badge" id="uHwid">HWID: ...</span>
+      </div>
+      <button class="btn btn-outline" onclick="logout()">Выйти</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <h1 class="title">Тарифы и услуги</h1>
+    <div class="grid">
+      <div class="card">
+        <h3>14 Дней</h3>
+        <div class="price">100 ₽ <span>/ 14 дн.</span></div>
+        <button class="btn" onclick="purchase('sub_14')">Купить</button>
+      </div>
+      <div class="card">
+        <h3>30 Дней</h3>
+        <div class="price">150 ₽ <span>/ 1 мес.</span></div>
+        <button class="btn" onclick="purchase('sub_30')">Купить</button>
+      </div>
+      <div class="card">
+        <h3>60 Дней</h3>
+        <div class="price">200 ₽ <span>/ 2 мес.</span></div>
+        <button class="btn" onclick="purchase('sub_60')">Купить</button>
+      </div>
+      <div class="card">
+        <h3>90 Дней</h3>
+        <div class="price">250 ₽ <span>/ 3 мес.</span></div>
+        <button class="btn" onclick="purchase('sub_90')">Купить</button>
+      </div>
+      <div class="card">
+        <h3>180 Дней</h3>
+        <div class="price">300 ₽ <span>/ 6 мес.</span></div>
+        <button class="btn" onclick="purchase('sub_180')">Купить</button>
+      </div>
+      <div class="card" style="border-color: #5c85ff;">
+        <h3>Lifetime</h3>
+        <div class="price">350 ₽ <span>/ навсегда</span></div>
+        <button class="btn" onclick="purchase('sub_lifetime')">Купить</button>
+      </div>
+      <div class="card">
+        <h3>Сброс HWID</h3>
+        <div class="price">50 ₽ <span>/ 1 раз</span></div>
+        <button class="btn btn-outline" onclick="purchase('hwid_reset')">Сбросить HWID</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div class="modal-overlay" id="authModal">
+    <div class="modal">
+      <button class="close-btn" onclick="closeModal()">×</button>
+      <div class="modal-header" id="modalTabs">
+        <div class="modal-tab active" onclick="switchTab('login')" id="tabLogin">Вход</div>
+        <div class="modal-tab" onclick="switchTab('register')" id="tabRegister">Регистрация</div>
+      </div>
+      
+      <div class="modal-body">
+        <div id="modalError" class="error-msg">Ошибка!</div>
+        <div id="modalSuccess" class="success-msg">Успешно!</div>
+
+        <!-- Login Form -->
+        <form class="form-view active" id="viewLogin" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label>Логин или Email</label>
+            <input type="text" id="logUsername" required>
+          </div>
+          <div class="form-group">
+            <label>Пароль</label>
+            <input type="password" id="logPassword" required>
+          </div>
+          <button type="submit" class="btn" style="width:100%">Войти</button>
+        </form>
+
+        <!-- Register Step 1 -->
+        <form class="form-view" id="viewRegister" onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label>Логин</label>
+            <input type="text" id="regUsername" required>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="regEmail" required>
+          </div>
+          <div class="form-group">
+            <label>Пароль</label>
+            <input type="password" id="regPassword" required>
+          </div>
+          <button type="submit" class="btn" style="width:100%">Далее</button>
+        </form>
+
+        <!-- Register Step 2 (Verification) -->
+        <form class="form-view" id="viewVerify" onsubmit="handleVerify(event)">
+          <div class="form-group">
+            <label>Код из письма (4 цифры)</label>
+            <input type="text" id="verCode" maxlength="4" required>
+          </div>
+          <button type="submit" class="btn" style="width:100%">Подтвердить</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let pendingPurchase = null;
+    let currentUser = null;
+
+    // --- API Calls ---
+    async function apiCall(endpoint, method = "GET", body = null) {
+      const headers = { "Content-Type": "application/json" };
+      const token = localStorage.getItem("heavy_token");
+      if (token) headers["Authorization"] = "Bearer " + token;
+      
+      const res = await fetch(endpoint, {
+        method, headers,
+        body: body ? JSON.stringify(body) : null
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || data.error || "Ошибка запроса");
+      return data;
+    }
+
+    async function fetchProfile() {
+      if (!localStorage.getItem("heavy_token")) {
+        setGuestMode();
+        return;
+      }
+      try {
+        currentUser = await apiCall("/api/auth/me");
+        setUserMode(currentUser);
+        // If there is a pending purchase that was interrupted by auth
+        if (pendingPurchase) {
+          const item = pendingPurchase;
+          pendingPurchase = null;
+          purchase(item);
+        }
+      } catch (e) {
+        localStorage.removeItem("heavy_token");
+        setGuestMode();
+      }
+    }
+
+    // --- UI State ---
+    function setGuestMode() {
+      document.getElementById("guestActions").style.display = "flex";
+      document.getElementById("userActions").classList.remove("active");
+    }
+
+    function setUserMode(user) {
+      document.getElementById("guestActions").style.display = "none";
+      document.getElementById("userActions").classList.add("active");
+      
+      document.getElementById("uName").textContent = user.username;
+      
+      if (user.is_sub_active) {
+        document.getElementById("uSub").textContent = "Подписка: " + (user.days_left === "Lifetime" ? "Навсегда" : user.days_left + " дн.");
+        document.getElementById("uSub").style.color = "#5cff8a";
+      } else {
+        document.getElementById("uSub").textContent = "Нет подписки";
+        document.getElementById("uSub").style.color = "#8b929a";
+      }
+
+      if (user.hwid) {
+        document.getElementById("uHwid").textContent = "HWID: Привязан";
+      } else {
+        document.getElementById("uHwid").textContent = "HWID: Сброшен";
+        document.getElementById("uHwid").style.color = "#ff5c5c";
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem("heavy_token");
+      currentUser = null;
+      setGuestMode();
+    }
+
+    // --- Purchase Logic ---
+    async function purchase(itemType) {
+      if (!currentUser) {
+        pendingPurchase = itemType;
+        openModal('login');
+        return;
+      }
+      try {
+        const data = await apiCall("/api/payment/create", "POST", { item_type: itemType });
+        if (data.pay_url) {
+          window.location.href = data.pay_url;
+        }
+      } catch (e) {
+        alert("Ошибка при создании платежа: " + e.message);
+      }
+    }
+
+    // --- Modal Logic ---
+    function openModal(tab) {
+      document.getElementById("authModal").classList.add("active");
+      switchTab(tab);
+    }
+    
+    function closeModal() {
+      document.getElementById("authModal").classList.remove("active");
+      hideMsg();
+    }
+
+    function switchTab(tab) {
+      hideMsg();
+      document.getElementById("modalTabs").style.display = "flex";
+      document.getElementById("tabLogin").classList.remove("active");
+      document.getElementById("tabRegister").classList.remove("active");
+      
+      document.querySelectorAll(".form-view").forEach(el => el.classList.remove("active"));
+      
+      if (tab === 'login') {
+        document.getElementById("tabLogin").classList.add("active");
+        document.getElementById("viewLogin").classList.add("active");
+      } else if (tab === 'register') {
+        document.getElementById("tabRegister").classList.add("active");
+        document.getElementById("viewRegister").classList.add("active");
+      } else if (tab === 'verify') {
+        document.getElementById("modalTabs").style.display = "none";
+        document.getElementById("viewVerify").classList.add("active");
+      }
+    }
+
+    function showErr(msg) {
+      const e = document.getElementById("modalError");
+      e.textContent = msg; e.style.display = "block";
+      document.getElementById("modalSuccess").style.display = "none";
+    }
+    function showSucc(msg) {
+      const s = document.getElementById("modalSuccess");
+      s.textContent = msg; s.style.display = "block";
+      document.getElementById("modalError").style.display = "none";
+    }
+    function hideMsg() {
+      document.getElementById("modalError").style.display = "none";
+      document.getElementById("modalSuccess").style.display = "none";
+    }
+
+    // --- Auth Forms ---
+    async function handleLogin(e) {
+      e.preventDefault();
+      try {
+        const data = await apiCall("/api/auth/login", "POST", {
+          username: document.getElementById("logUsername").value,
+          password: document.getElementById("logPassword").value
+        });
+        localStorage.setItem("heavy_token", data.token);
+        closeModal();
+        fetchProfile();
+      } catch (err) { showErr(err.message); }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      try {
+        const data = await apiCall("/api/auth/register-request", "POST", {
+          username: document.getElementById("regUsername").value,
+          email: document.getElementById("regEmail").value,
+          password: document.getElementById("regPassword").value
+        });
+        showSucc("Код отправлен на почту!");
+        setTimeout(() => switchTab('verify'), 1500);
+      } catch (err) { showErr(err.message); }
+    }
+
+    async function handleVerify(e) {
+      e.preventDefault();
+      try {
+        const data = await apiCall("/api/auth/verify-code", "POST", {
+          email: document.getElementById("regEmail").value,
+          code: document.getElementById("verCode").value
+        });
+        localStorage.setItem("heavy_token", data.token);
+        closeModal();
+        fetchProfile();
+      } catch (err) { showErr(err.message); }
+    }
+
+    // Init
+    fetchProfile();
+  </script>
+</body>
+</html>
